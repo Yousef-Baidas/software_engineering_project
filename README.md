@@ -10,6 +10,24 @@ A simple customer service chatbot built with Flask, Qdrant, and Ollama.
 
 ## Setup
 
+Create and activate a virtual environment:
+
+```
+python -m venv .venv
+```
+
+Windows:
+
+```
+.venv\Scripts\activate
+```
+
+Mac/Linux:
+
+```
+source .venv/bin/activate
+```
+
 Install dependencies:
 
 ```
