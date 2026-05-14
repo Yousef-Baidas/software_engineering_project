@@ -261,6 +261,58 @@ def escalate():
     return redirect(url_for("chat_page"))
 
 
+@app.route("/history")
+def history_page():
+
+    if not session.get("user_id") or session.get("role") != "customer":
+
+        return redirect(url_for("login_page"))
+
+    conn = get_conn()
+
+    c = conn.cursor()
+
+    c.execute("SELECT * FROM conversations WHERE user_id = ? ORDER BY id DESC",
+              (session["user_id"],))
+
+    conversations = [dict(r) for r in c.fetchall()]
+
+    conn.close()
+
+    return render_template("history.html", conversations=conversations)
+
+
+@app.route("/history/<int:conv_id>")
+def history_detail(conv_id):
+
+    if not session.get("user_id") or session.get("role") != "customer":
+
+        return redirect(url_for("login_page"))
+
+    conn = get_conn()
+
+    c = conn.cursor()
+
+    c.execute("SELECT * FROM conversations WHERE id = ? AND user_id = ?",
+              (conv_id, session["user_id"]))
+
+    conv = c.fetchone()
+
+    if not conv:
+
+        conn.close()
+
+        return redirect(url_for("history_page"))
+
+    c.execute("SELECT * FROM messages WHERE conversation_id = ? ORDER BY id ASC", (conv_id,))
+
+    messages = [dict(m) for m in c.fetchall()]
+
+    conn.close()
+
+    return render_template("history_detail.html", conv=dict(conv), messages=messages)
+
+
 if __name__ == "__main__":
 
     init_db()

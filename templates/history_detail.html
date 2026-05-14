@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}Conversation {{ conv['id'] }}{% endblock %}
+
+{% block content %}
+
+    <h2>Conversation {{ conv['id'] }}</h2>
+
+    <p>Status: {{ conv['status'] }} | Started: {{ conv['started_at'] }}</p>
+
+    <div class="chat-container">
+
+        <div id="chat-log">
+
+            {% for msg in messages %}
+
+                <div class="msg msg-{{ msg['sender'] }}">
+
+                    <span class="sender">{{ msg['sender'] }}</span>
+
+                    <span class="content">{{ msg['content'] }}</span>
+
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+    </div>
+
+    <p><a href="{{ url_for('history_page') }}">Back to history</a></p>
+
+{% endblock %}
