@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block title %}Chat{% endblock %}
+
+{% block head %}
+
+    <script defer src="{{ url_for('static', filename='chat.js') }}"></script>
+
+{% endblock %}
+
+{% block content %}
+
+    <div class="chat-container">
+
+        <h2>Chat</h2>
+
+        {% if conversation and conversation['status'] == 'escalated' %}
+
+            <p class="status-note">You have been connected to a human agent. Please wait for a reply.</p>
+
+        {% elif conversation and conversation['status'] == 'resolved' %}
+
+            <p class="status-note">This conversation has been closed. <a href="{{ url_for('chat_page') }}">Start a new chat</a>.</p>
+
+        {% endif %}
+
+        <div id="chat-log">
+
+            {% for msg in messages %}
+
+                <div class="msg msg-{{ msg['sender'] }}">
+
+                    <span class="sender">{{ msg['sender'] }}</span>
+
+                    <span class="content">{{ msg['content'] }}</span>
+
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+        {% if not (conversation and conversation['status'] == 'resolved') %}
+
+            <form id="chat-form">
+
+                <input type="text" id="chat-input" placeholder="Type a message..." autocomplete="off">
+
+                <button type="submit">Send</button>
+
+            </form>
+
+            {% if not (conversation and conversation['status'] == 'escalated') %}
+
+                <form method="post" action="{{ url_for('escalate') }}">
+
+                    <button type="submit" class="btn-secondary">Talk to a human</button>
+
+                </form>
+
+            {% endif %}
+
+        {% endif %}
+
+    </div>
+
+    <script>
+
+        var conversationId = {{ conversation['id'] if conversation else 'null' }};
+
+        var lastMsgId = {{ messages[-1]['id'] if messages else 0 }};
+
+        var conversationStatus = "{{ conversation['status'] if conversation else 'active' }}";
+
+    </script>
+
+{% endblock %}

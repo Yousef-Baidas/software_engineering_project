@@ -4,6 +4,8 @@ from db import init_db, seed_users, get_conn
 
 import auth as auth_module
 
+import chatbot
+
 
 app = Flask(__name__)
 
@@ -82,6 +84,181 @@ def logout():
     session.clear()
 
     return redirect(url_for("index"))
+
+
+@app.route("/chat")
+def chat_page():
+
+    if not session.get("user_id") or session.get("role") != "customer":
+
+        return redirect(url_for("login_page"))
+
+    conn = get_conn()
+
+    c = conn.cursor()
+
+    c.execute("SELECT * FROM conversations WHERE user_id = ? AND status != 'resolved' ORDER BY id DESC LIMIT 1",
+              (session["user_id"],))
+
+    conversation = c.fetchone()
+
+    if not conversation:
+
+        c.execute("INSERT INTO conversations (user_id, status) VALUES (?, 'active')",
+                  (session["user_id"],))
+
+        conn.commit()
+
+        c.execute("SELECT * FROM conversations WHERE id = ?", (c.lastrowid,))
+
+        conversation = c.fetchone()
+
+    conversation = dict(conversation)
+
+    c.execute("SELECT * FROM messages WHERE conversation_id = ? ORDER BY id ASC",
+              (conversation["id"],))
+
+    messages = [dict(m) for m in c.fetchall()]
+
+    conn.close()
+
+    return render_template("chat.html", conversation=conversation, messages=messages)
+
+
+@app.route("/chat/message", methods=["POST"])
+def chat_message():
+
+    if not session.get("user_id") or session.get("role") != "customer":
+
+        return jsonify({"error": "unauthorized"}), 401
+
+    data = request.get_json()
+
+    user_message = data.get("message", "").strip()
+
+    if not user_message:
+
+        return jsonify({"error": "empty message"}), 400
+
+    conn = get_conn()
+
+    c = conn.cursor()
+
+    c.execute("SELECT * FROM conversations WHERE user_id = ? AND status != 'resolved' ORDER BY id DESC LIMIT 1",
+              (session["user_id"],))
+
+    conversation = dict(c.fetchone())
+
+    c.execute("INSERT INTO messages (conversation_id, sender, content) VALUES (?, 'customer', ?)",
+              (conversation["id"], user_message))
+
+    conn.commit()
+
+    if conversation["status"] == "escalated":
+
+        conn.close()
+
+        return jsonify({"reply": None, "offer_escalation": False, "status": "escalated"})
+
+    c.execute("SELECT key, value FROM config")
+
+    config = {row["key"]: row["value"] for row in c.fetchall()}
+
+    c.execute("SELECT * FROM messages WHERE conversation_id = ? ORDER BY id DESC LIMIT 6",
+              (conversation["id"],))
+
+    recent = list(reversed([dict(m) for m in c.fetchall()]))
+
+    conn.close()
+
+    reply_text, offer = chatbot.reply(
+        conversation["id"],
+        user_message,
+        config.get("system_prompt", ""),
+        config.get("model", "qwen3.5:4b"),
+        recent
+    )
+
+    conn = get_conn()
+
+    c = conn.cursor()
+
+    c.execute("INSERT INTO messages (conversation_id, sender, content) VALUES (?, 'bot', ?)",
+              (conversation["id"], reply_text))
+
+    conn.commit()
+
+    conn.close()
+
+    return jsonify({"reply": reply_text, "offer_escalation": offer, "status": "active"})
+
+
+@app.route("/chat/poll")
+def chat_poll():
+
+    if not session.get("user_id"):
+
+        return jsonify([])
+
+    since = int(request.args.get("since", 0))
+
+    conn = get_conn()
+
+    c = conn.cursor()
+
+    c.execute("SELECT * FROM conversations WHERE user_id = ? AND status != 'resolved' ORDER BY id DESC LIMIT 1",
+              (session["user_id"],))
+
+    conversation = c.fetchone()
+
+    if not conversation:
+
+        conn.close()
+
+        return jsonify([])
+
+    c.execute("SELECT * FROM messages WHERE conversation_id = ? AND id > ? ORDER BY id ASC",
+              (conversation["id"], since))
+
+    messages = [dict(m) for m in c.fetchall()]
+
+    conn.close()
+
+    return jsonify(messages)
+
+
+@app.route("/chat/escalate", methods=["POST"])
+def escalate():
+
+    if not session.get("user_id") or session.get("role") != "customer":
+
+        return redirect(url_for("login_page"))
+
+    conn = get_conn()
+
+    c = conn.cursor()
+
+    c.execute("SELECT * FROM conversations WHERE user_id = ? AND status = 'active' ORDER BY id DESC LIMIT 1",
+              (session["user_id"],))
+
+    conversation = c.fetchone()
+
+    if conversation:
+
+        c.execute("UPDATE conversations SET status = 'escalated' WHERE id = ?",
+                  (conversation["id"],))
+
+        c.execute("INSERT INTO escalations (conversation_id, status) VALUES (?, 'pending')",
+                  (conversation["id"],))
+
+        c.execute("INSERT INTO messages (conversation_id, sender, content) VALUES (?, 'bot', 'I am connecting you to a human agent. Please wait.')",
+                  (conversation["id"],))
+
+        conn.commit()
+
+    conn.close()
+
+    return redirect(url_for("chat_page"))
 
 
 if __name__ == "__main__":
