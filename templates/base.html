@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+
+<html>
+
+    <head>
+
+        <meta charset="UTF-8">
+
+        <title>{% block title %}Customer Service{% endblock %}</title>
+
+        <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+        {% block head %}{% endblock %}
+
+    </head>
+
+    <body>
+
+        <nav>
+
+            <a href="{{ url_for('index') }}">Home</a>
+
+            {% if session.user_id %}
+
+                {% if session.role == 'customer' %}
+
+                    <a href="{{ url_for('chat_page') }}">Chat</a>
+
+                    <a href="{{ url_for('history_page') }}">History</a>
+
+                {% elif session.role == 'admin' %}
+
+                    <a href="{{ url_for('admin_home') }}">Admin</a>
+
+                {% elif session.role == 'agent' %}
+
+                    <a href="{{ url_for('agent_inbox') }}">Inbox</a>
+
+                {% endif %}
+
+                <a href="{{ url_for('logout') }}">Logout ({{ session.username }})</a>
+
+            {% else %}
+
+                <a href="{{ url_for('login_page') }}">Login</a>
+
+                <a href="{{ url_for('signup_page') }}">Sign up</a>
+
+            {% endif %}
+
+        </nav>
+
+        <main>
+
+            {% with messages = get_flashed_messages() %}
+
+                {% if messages %}
+
+                    {% for msg in messages %}
+
+                        <p class="flash">{{ msg }}</p>
+
+                    {% endfor %}
+
+                {% endif %}
+
+            {% endwith %}
+
+            {% block content %}{% endblock %}
+
+        </main>
+
+    </body>
+
+</html>
