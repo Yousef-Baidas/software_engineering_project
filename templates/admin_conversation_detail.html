@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}Conversation {{ conv['id'] }}{% endblock %}
+
+{% block content %}
+
+    <h2>Conversation {{ conv['id'] }} — {{ username }}</h2>
+
+    <p>Status: {{ conv['status'] }} | Started: {{ conv['started_at'] }}</p>
+
+    <div class="chat-container">
+
+        <div id="chat-log">
+
+            {% for msg in messages %}
+
+                <div class="msg msg-{{ msg['sender'] }}">
+
+                    <span class="sender">{{ msg['sender'] }}</span>
+
+                    <span class="content">{{ msg['content'] }}</span>
+
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+    </div>
+
+    <form method="post" action="{{ url_for('admin_generate_candidate', conv_id=conv['id']) }}">
+
+        <button type="submit">Generate KB candidate from this chat</button>
+
+    </form>
+
+    {% if candidate %}
+
+        <p>KB candidate generated:</p>
+
+        <p>{{ candidate }}</p>
+
+        <p><a href="{{ url_for('admin_kb') }}">Review in knowledge base</a></p>
+
+    {% endif %}
+
+    <p><a href="{{ url_for('admin_conversations') }}">Back</a></p>
+
+{% endblock %}

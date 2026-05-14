@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}Knowledge Base{% endblock %}
+
+{% block content %}
+
+    <h2>Knowledge Base</h2>
+
+    <h3>Add manual entry</h3>
+
+    <form method="post" action="{{ url_for('admin_kb_save') }}">
+
+        <textarea name="text" rows="4" placeholder="Paste knowledge base entry here..."></textarea>
+
+        <input type="hidden" name="source" value="manual">
+
+        <button type="submit">Save entry</button>
+
+    </form>
+
+    <h3>Pending candidates</h3>
+
+    {% if candidates %}
+
+        {% for c in candidates %}
+
+            <div class="kb-candidate">
+
+                <form method="post" action="{{ url_for('admin_kb_save') }}">
+
+                    <textarea name="text" rows="4">{{ c['summary'] }}</textarea>
+
+                    <input type="hidden" name="candidate_id" value="{{ c['id'] }}">
+
+                    <input type="hidden" name="source" value="candidate">
+
+                    <button type="submit">Save</button>
+
+                </form>
+
+                <form method="post" action="{{ url_for('admin_kb_discard') }}">
+
+                    <input type="hidden" name="candidate_id" value="{{ c['id'] }}">
+
+                    <button type="submit">Discard</button>
+
+                </form>
+
+            </div>
+
+        {% endfor %}
+
+    {% else %}
+
+        <p>No pending candidates.</p>
+
+    {% endif %}
+
+{% endblock %}

@@ -6,6 +6,10 @@ import auth as auth_module
 
 import chatbot
 
+import kb as kb_module
+
+import ollama
+
 
 app = Flask(__name__)
 
@@ -311,6 +315,229 @@ def history_detail(conv_id):
     conn.close()
 
     return render_template("history_detail.html", conv=dict(conv), messages=messages)
+
+
+@app.route("/admin")
+def admin_home():
+
+    if session.get("role") != "admin":
+
+        return redirect(url_for("login_page"))
+
+    return render_template("admin_home.html")
+
+
+@app.route("/admin/conversations")
+def admin_conversations():
+
+    if session.get("role") != "admin":
+
+        return redirect(url_for("login_page"))
+
+    conn = get_conn()
+
+    c = conn.cursor()
+
+    c.execute("""
+        SELECT conversations.*, users.username
+        FROM conversations
+        JOIN users ON conversations.user_id = users.id
+        ORDER BY conversations.id DESC
+    """)
+
+    conversations = [dict(r) for r in c.fetchall()]
+
+    conn.close()
+
+    return render_template("admin_conversations.html", conversations=conversations)
+
+
+@app.route("/admin/conversations/<int:conv_id>", methods=["GET", "POST"])
+def admin_conversation_detail(conv_id):
+
+    if session.get("role") != "admin":
+
+        return redirect(url_for("login_page"))
+
+    conn = get_conn()
+
+    c = conn.cursor()
+
+    c.execute("SELECT conversations.*, users.username FROM conversations JOIN users ON conversations.user_id = users.id WHERE conversations.id = ?",
+              (conv_id,))
+
+    row = c.fetchone()
+
+    c.execute("SELECT * FROM messages WHERE conversation_id = ? ORDER BY id ASC", (conv_id,))
+
+    messages = [dict(m) for m in c.fetchall()]
+
+    c.execute("SELECT value FROM config WHERE key = 'model'")
+
+    model = c.fetchone()["value"]
+
+    conn.close()
+
+    candidate = None
+
+    if request.method == "POST":
+
+        candidate = kb_module.summarize_conversation(messages, model)
+
+    return render_template("admin_conversation_detail.html",
+                           conv=dict(row), username=row["username"],
+                           messages=messages, candidate=candidate)
+
+
+@app.route("/admin/generate-candidate/<int:conv_id>", methods=["POST"])
+def admin_generate_candidate(conv_id):
+
+    if session.get("role") != "admin":
+
+        return redirect(url_for("login_page"))
+
+    conn = get_conn()
+
+    c = conn.cursor()
+
+    c.execute("SELECT * FROM messages WHERE conversation_id = ? ORDER BY id ASC", (conv_id,))
+
+    messages = [dict(m) for m in c.fetchall()]
+
+    c.execute("SELECT value FROM config WHERE key = 'model'")
+
+    model = c.fetchone()["value"]
+
+    conn.close()
+
+    kb_module.summarize_conversation(messages, model)
+
+    flash("KB candidate generated.")
+
+    return redirect(url_for("admin_conversation_detail", conv_id=conv_id))
+
+
+@app.route("/admin/kb")
+def admin_kb():
+
+    if session.get("role") != "admin":
+
+        return redirect(url_for("login_page"))
+
+    conn = get_conn()
+
+    c = conn.cursor()
+
+    c.execute("SELECT * FROM kb_candidates WHERE status = 'pending' ORDER BY id DESC")
+
+    candidates = [dict(r) for r in c.fetchall()]
+
+    conn.close()
+
+    return render_template("admin_kb.html", candidates=candidates)
+
+
+@app.route("/admin/kb/save", methods=["POST"])
+def admin_kb_save():
+
+    if session.get("role") != "admin":
+
+        return redirect(url_for("login_page"))
+
+    text = request.form.get("text", "").strip()
+
+    source = request.form.get("source")
+
+    candidate_id = request.form.get("candidate_id")
+
+    if text:
+
+        kb_module.add_entry(text)
+
+    if candidate_id:
+
+        conn = get_conn()
+
+        c = conn.cursor()
+
+        c.execute("UPDATE kb_candidates SET status = 'saved' WHERE id = ?", (candidate_id,))
+
+        conn.commit()
+
+        conn.close()
+
+    flash("Entry saved to knowledge base.")
+
+    return redirect(url_for("admin_kb"))
+
+
+@app.route("/admin/kb/discard", methods=["POST"])
+def admin_kb_discard():
+
+    if session.get("role") != "admin":
+
+        return redirect(url_for("login_page"))
+
+    candidate_id = request.form.get("candidate_id")
+
+    if candidate_id:
+
+        conn = get_conn()
+
+        c = conn.cursor()
+
+        c.execute("UPDATE kb_candidates SET status = 'discarded' WHERE id = ?", (candidate_id,))
+
+        conn.commit()
+
+        conn.close()
+
+    return redirect(url_for("admin_kb"))
+
+
+@app.route("/admin/config", methods=["GET", "POST"])
+def admin_config():
+
+    if session.get("role") != "admin":
+
+        return redirect(url_for("login_page"))
+
+    conn = get_conn()
+
+    c = conn.cursor()
+
+    if request.method == "POST":
+
+        system_prompt = request.form.get("system_prompt", "").strip()
+
+        model = request.form.get("model", "").strip()
+
+        c.execute("UPDATE config SET value = ? WHERE key = 'system_prompt'", (system_prompt,))
+
+        c.execute("UPDATE config SET value = ? WHERE key = 'model'", (model,))
+
+        conn.commit()
+
+        flash("Config saved.")
+
+    c.execute("SELECT key, value FROM config")
+
+    config = {row["key"]: row["value"] for row in c.fetchall()}
+
+    conn.close()
+
+    try:
+
+        models = [m["model"] for m in ollama.list()["models"]]
+
+    except Exception:
+
+        models = ["qwen3.5:4b", "phi4-mini:3.8b"]
+
+    return render_template("admin_config.html",
+                           system_prompt=config.get("system_prompt", ""),
+                           current_model=config.get("model", "qwen3.5:4b"),
+                           models=models)
 
 
 if __name__ == "__main__":

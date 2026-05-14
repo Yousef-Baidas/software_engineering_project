@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block title %}Admin{% endblock %}
+
+{% block content %}
+
+    <h2>Admin Panel</h2>
+
+    <ul>
+
+        <li><a href="{{ url_for('admin_conversations') }}">Monitor conversations</a></li>
+
+        <li><a href="{{ url_for('admin_kb') }}">Manage knowledge base</a></li>
+
+        <li><a href="{{ url_for('admin_config') }}">Configure the model</a></li>
+
+    </ul>
+
+{% endblock %}

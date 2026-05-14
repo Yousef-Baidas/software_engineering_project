@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}Conversations{% endblock %}
+
+{% block content %}
+
+    <h2>All Conversations</h2>
+
+    <table>
+
+        <thead>
+
+            <tr>
+
+                <th>ID</th>
+
+                <th>Customer</th>
+
+                <th>Started</th>
+
+                <th>Status</th>
+
+                <th></th>
+
+            </tr>
+
+        </thead>
+
+        <tbody>
+
+            {% for conv in conversations %}
+
+                <tr>
+
+                    <td>{{ conv['id'] }}</td>
+
+                    <td>{{ conv['username'] }}</td>
+
+                    <td>{{ conv['started_at'] }}</td>
+
+                    <td>{{ conv['status'] }}</td>
+
+                    <td><a href="{{ url_for('admin_conversation_detail', conv_id=conv['id']) }}">View</a></td>
+
+                </tr>
+
+            {% endfor %}
+
+        </tbody>
+
+    </table>
+
+{% endblock %}

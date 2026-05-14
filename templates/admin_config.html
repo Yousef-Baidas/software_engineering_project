@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}Configure Model{% endblock %}
+
+{% block content %}
+
+    <h2>Configure Model</h2>
+
+    <form method="post">
+
+        <label>System prompt</label>
+
+        <textarea name="system_prompt" rows="6">{{ system_prompt }}</textarea>
+
+        <label>Model</label>
+
+        <select name="model">
+
+            {% for m in models %}
+
+                <option value="{{ m }}" {% if m == current_model %}selected{% endif %}>{{ m }}</option>
+
+            {% endfor %}
+
+        </select>
+
+        <button type="submit">Save</button>
+
+    </form>
+
+{% endblock %}
