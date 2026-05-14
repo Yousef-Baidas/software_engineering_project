@@ -14,18 +14,7 @@ Create and activate a virtual environment:
 
 ```
 python -m venv .venv
-```
-
-Windows:
-
-```
 .venv\Scripts\activate
-```
-
-Mac/Linux:
-
-```
-source .venv/bin/activate
 ```
 
 Install dependencies:
