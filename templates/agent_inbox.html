@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block title %}Agent Inbox{% endblock %}
+
+{% block content %}
+
+    <h2>Escalation Inbox</h2>
+
+    {% if escalations %}
+
+        <table>
+
+            <thead>
+
+                <tr>
+
+                    <th>ID</th>
+
+                    <th>Customer</th>
+
+                    <th>Received</th>
+
+                    <th>Status</th>
+
+                    <th></th>
+
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                {% for e in escalations %}
+
+                    <tr>
+
+                        <td>{{ e['id'] }}</td>
+
+                        <td>{{ e['username'] }}</td>
+
+                        <td>{{ e['created_at'] }}</td>
+
+                        <td>{{ e['status'] }}</td>
+
+                        <td>
+
+                            {% if e['status'] == 'pending' %}
+
+                                <form method="post" action="{{ url_for('agent_claim', escalation_id=e['id']) }}">
+
+                                    <button type="submit">Claim</button>
+
+                                </form>
+
+                            {% else %}
+
+                                <a href="{{ url_for('agent_chat', conv_id=e['conversation_id']) }}">Open</a>
+
+                            {% endif %}
+
+                        </td>
+
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    {% else %}
+
+        <p>No escalations.</p>
+
+    {% endif %}
+
+{% endblock %}

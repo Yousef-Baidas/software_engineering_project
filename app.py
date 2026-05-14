@@ -540,6 +540,141 @@ def admin_config():
                            models=models)
 
 
+@app.route("/agent/inbox")
+def agent_inbox():
+
+    if session.get("role") != "agent":
+
+        return redirect(url_for("login_page"))
+
+    conn = get_conn()
+
+    c = conn.cursor()
+
+    c.execute("""
+        SELECT escalations.*, users.username, conversations.status as conv_status
+        FROM escalations
+        JOIN conversations ON escalations.conversation_id = conversations.id
+        JOIN users ON conversations.user_id = users.id
+        ORDER BY escalations.created_at ASC
+    """)
+
+    escalations = [dict(r) for r in c.fetchall()]
+
+    conn.close()
+
+    return render_template("agent_inbox.html", escalations=escalations)
+
+
+@app.route("/agent/inbox/<int:escalation_id>/claim", methods=["POST"])
+def agent_claim(escalation_id):
+
+    if session.get("role") != "agent":
+
+        return redirect(url_for("login_page"))
+
+    conn = get_conn()
+
+    c = conn.cursor()
+
+    c.execute("UPDATE escalations SET status = 'in_progress', assigned_agent_id = ? WHERE id = ?",
+              (session["user_id"], escalation_id))
+
+    c.execute("SELECT conversation_id FROM escalations WHERE id = ?", (escalation_id,))
+
+    row = c.fetchone()
+
+    conn.commit()
+
+    conn.close()
+
+    return redirect(url_for("agent_chat", conv_id=row["conversation_id"]))
+
+
+@app.route("/agent/chat/<int:conv_id>")
+def agent_chat(conv_id):
+
+    if session.get("role") != "agent":
+
+        return redirect(url_for("login_page"))
+
+    conn = get_conn()
+
+    c = conn.cursor()
+
+    c.execute("SELECT conversations.*, users.username FROM conversations JOIN users ON conversations.user_id = users.id WHERE conversations.id = ?",
+              (conv_id,))
+
+    conv = c.fetchone()
+
+    c.execute("SELECT * FROM messages WHERE conversation_id = ? ORDER BY id ASC", (conv_id,))
+
+    messages = [dict(m) for m in c.fetchall()]
+
+    c.execute("SELECT status FROM escalations WHERE conversation_id = ? ORDER BY id DESC LIMIT 1",
+              (conv_id,))
+
+    esc = c.fetchone()
+
+    conn.close()
+
+    return render_template("agent_chat.html",
+                           conv_id=conv_id,
+                           username=conv["username"],
+                           messages=messages,
+                           escalation_status=esc["status"] if esc else "closed")
+
+
+@app.route("/agent/chat/<int:conv_id>/reply", methods=["POST"])
+def agent_reply(conv_id):
+
+    if session.get("role") != "agent":
+
+        return redirect(url_for("login_page"))
+
+    content = request.form.get("content", "").strip()
+
+    if content:
+
+        conn = get_conn()
+
+        c = conn.cursor()
+
+        c.execute("INSERT INTO messages (conversation_id, sender, content) VALUES (?, 'agent', ?)",
+                  (conv_id, content))
+
+        conn.commit()
+
+        conn.close()
+
+    return redirect(url_for("agent_chat", conv_id=conv_id))
+
+
+@app.route("/agent/chat/<int:conv_id>/close", methods=["POST"])
+def agent_close(conv_id):
+
+    if session.get("role") != "agent":
+
+        return redirect(url_for("login_page"))
+
+    conn = get_conn()
+
+    c = conn.cursor()
+
+    c.execute("UPDATE escalations SET status = 'closed' WHERE conversation_id = ?", (conv_id,))
+
+    c.execute("UPDATE conversations SET status = 'resolved' WHERE id = ?", (conv_id,))
+
+    c.execute("INSERT INTO messages (conversation_id, sender, content) VALUES (?, 'agent', 'Conversation closed.')",
+              (conv_id,))
+
+    conn.commit()
+
+    conn.close()
+
+    return redirect(url_for("agent_inbox"))
+
+
 if __name__ == "__main__":
 
     init_db()

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}Chat with Customer{% endblock %}
+
+{% block content %}
+
+    <h2>Chat with {{ username }}</h2>
+
+    <div class="chat-container">
+
+        <div id="chat-log">
+
+            {% for msg in messages %}
+
+                <div class="msg msg-{{ msg['sender'] }}">
+
+                    <span class="sender">{{ msg['sender'] }}</span>
+
+                    <span class="content">{{ msg['content'] }}</span>
+
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+    </div>
+
+    {% if escalation_status != 'closed' %}
+
+        <form method="post" action="{{ url_for('agent_reply', conv_id=conv_id) }}">
+
+            <textarea name="content" rows="3" placeholder="Type your reply..."></textarea>
+
+            <button type="submit">Send reply</button>
+
+        </form>
+
+        <form method="post" action="{{ url_for('agent_close', conv_id=conv_id) }}">
+
+            <button type="submit">Close conversation</button>
+
+        </form>
+
+    {% else %}
+
+        <p>This conversation has been closed.</p>
+
+    {% endif %}
+
+    <p><a href="{{ url_for('agent_inbox') }}">Back to inbox</a></p>
+
+{% endblock %}
