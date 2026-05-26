@@ -198,7 +198,7 @@ def chat_message():
 
         config.get("system_prompt", ""),
 
-        config.get("model", "qwen3.5:4b"),
+        config.get("model", "qwen3:4b"),
 
         recent
 
@@ -544,13 +544,13 @@ def admin_config():
 
     except Exception:
 
-        models = ["qwen3.5:4b", "phi4-mini:3.8b"]
+        models = ["qwen3:4b", "phi4-mini:3.8b"]
 
     return render_template("admin_config.html",
 
                            system_prompt=config.get("system_prompt", ""),
 
-                           current_model=config.get("model", "qwen3.5:4b"),
+                           current_model=config.get("model", "qwen3:4b"),
 
                            models=models)
 
