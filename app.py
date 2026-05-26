@@ -387,7 +387,7 @@ def admin_conversations():
     return render_template("admin_conversations.html", conversations=conversations)
 
 
-@app.route("/admin/conversations/<int:conv_id>", methods=["GET", "POST"])
+@app.route("/admin/conversations/<int:conv_id>")
 
 def admin_conversation_detail(conv_id):
 
@@ -409,23 +409,13 @@ def admin_conversation_detail(conv_id):
 
     messages = [dict(m) for m in c.fetchall()]
 
-    c.execute("SELECT value FROM config WHERE key = 'model'")
-
-    model = c.fetchone()["value"]
-
     conn.close()
-
-    candidate = None
-
-    if request.method == "POST":
-
-        candidate = kb_module.summarize_conversation(messages, model)
 
     return render_template("admin_conversation_detail.html",
 
                            conv=dict(row), username=row["username"],
 
-                           messages=messages, candidate=candidate)
+                           messages=messages)
 
 
 @app.route("/admin/generate-candidate/<int:conv_id>", methods=["POST"])
@@ -487,8 +477,6 @@ def admin_kb_save():
         return redirect(url_for("login_page"))
 
     text = request.form.get("text", "").strip()
-
-    source = request.form.get("source")
 
     candidate_id = request.form.get("candidate_id")
 

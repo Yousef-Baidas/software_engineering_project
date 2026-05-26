@@ -34,15 +34,7 @@
 
     </form>
 
-    {% if candidate %}
-
-        <p>KB candidate generated:</p>
-
-        <p>{{ candidate }}</p>
-
-        <p><a href="{{ url_for('admin_kb') }}">Review in knowledge base</a></p>
-
-    {% endif %}
+    <p><a href="{{ url_for('admin_kb') }}">Review pending candidates</a></p>
 
     <p><a href="{{ url_for('admin_conversations') }}">Back</a></p>
 

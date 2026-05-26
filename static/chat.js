@@ -123,8 +123,6 @@ if (chatForm) {
 
                 appendMessage("bot", data.reply);
 
-                lastMsgId = lastMsgId;
-
             }
 
             if (data.offer_escalation) {
