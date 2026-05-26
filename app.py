@@ -163,6 +163,14 @@ def chat_message():
 
     conversation = dict(c.fetchone())
 
+    # fetch the recent history before saving the new message so the prompt does not repeat the current turn
+
+    c.execute("SELECT * FROM messages WHERE conversation_id = ? ORDER BY id DESC LIMIT 6",
+
+              (conversation["id"],))
+
+    recent = list(reversed([dict(m) for m in c.fetchall()]))
+
     c.execute("INSERT INTO messages (conversation_id, sender, content) VALUES (?, 'customer', ?)",
 
               (conversation["id"], user_message))
@@ -178,12 +186,6 @@ def chat_message():
     c.execute("SELECT key, value FROM config")
 
     config = {row["key"]: row["value"] for row in c.fetchall()}
-
-    c.execute("SELECT * FROM messages WHERE conversation_id = ? ORDER BY id DESC LIMIT 6",
-
-              (conversation["id"],))
-
-    recent = list(reversed([dict(m) for m in c.fetchall()]))
 
     conn.close()
 
