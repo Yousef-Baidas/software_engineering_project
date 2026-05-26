@@ -20,9 +20,13 @@ def strip_escalation_token(text):
 def build_prompt(system_prompt, chunks, recent_messages, user_message):
 
     system_content = system_prompt + (
+
         "\n\nIf you cannot confidently answer — either because the knowledge base "
+
         "lacks the info or the issue is too complex — end your reply with the exact "
+
         "token [OFFER_ESCALATION] on its own line. Do not explain the token."
+
     )
 
     if chunks:

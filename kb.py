@@ -28,8 +28,11 @@ def ensure_collection():
     if COLLECTION not in existing:
 
         client.create_collection(
+
             collection_name=COLLECTION,
+
             vectors_config=VectorParams(size=VECTOR_SIZE, distance=Distance.COSINE)
+
         )
 
 
@@ -42,14 +45,21 @@ def add_entry(text, source_conversation_id=None):
     point_id = abs(hash(text + str(datetime.now()))) % (10 ** 9)
 
     payload = {
+
         "text": text,
+
         "saved_at": datetime.now().isoformat(),
+
         "source_conversation_id": source_conversation_id
+
     }
 
     client.upsert(
+
         collection_name=COLLECTION,
+
         points=[PointStruct(id=point_id, vector=vector, payload=payload)]
+
     )
 
 
@@ -69,14 +79,21 @@ def summarize_conversation(messages, model):
     transcript = "\n".join(f"{m['sender'].upper()}: {m['content']}" for m in messages)
 
     prompt = (
+
         "Read this customer service transcript and produce a short knowledge base entry "
+
         "that captures the issue and its resolution. Plain text, no headers, 3 to 6 sentences.\n\n"
+
         + transcript
+
     )
 
     response = ollama.chat(
+
         model=model,
+
         messages=[{"role": "user", "content": prompt}]
+
     )
 
     summary = response["message"]["content"].strip()
@@ -90,8 +107,11 @@ def summarize_conversation(messages, model):
         conv_id = messages[0]["conversation_id"]
 
         c.execute(
+
             "INSERT INTO kb_candidates (conversation_id, summary, status) VALUES (?, ?, 'pending')",
+
             (conv_id, summary)
+
         )
 
     conn.commit()

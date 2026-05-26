@@ -14,6 +14,7 @@ def signup(username, password, role="customer"):
     c = conn.cursor()
 
     c.execute("INSERT INTO users (username, password_hash, role) VALUES (?, ?, ?)",
+
               (username, generate_password_hash(password), role))
 
     conn.commit()

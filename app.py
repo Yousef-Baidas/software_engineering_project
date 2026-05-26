@@ -17,12 +17,14 @@ app.secret_key = "change-this-in-production"
 
 
 @app.route("/")
+
 def index():
 
     return render_template("index.html")
 
 
 @app.route("/signup", methods=["GET", "POST"])
+
 def signup_page():
 
     if request.method == "POST":
@@ -47,6 +49,7 @@ def signup_page():
 
 
 @app.route("/login", methods=["GET", "POST"])
+
 def login_page():
 
     if request.method == "POST":
@@ -83,6 +86,7 @@ def login_page():
 
 
 @app.route("/logout", methods=["POST"])
+
 def logout():
 
     session.clear()
@@ -91,6 +95,7 @@ def logout():
 
 
 @app.route("/chat")
+
 def chat_page():
 
     if not session.get("user_id") or session.get("role") != "customer":
@@ -102,6 +107,7 @@ def chat_page():
     c = conn.cursor()
 
     c.execute("SELECT * FROM conversations WHERE user_id = ? AND status != 'resolved' ORDER BY id DESC LIMIT 1",
+
               (session["user_id"],))
 
     conversation = c.fetchone()
@@ -109,6 +115,7 @@ def chat_page():
     if not conversation:
 
         c.execute("INSERT INTO conversations (user_id, status) VALUES (?, 'active')",
+
                   (session["user_id"],))
 
         conn.commit()
@@ -120,6 +127,7 @@ def chat_page():
     conversation = dict(conversation)
 
     c.execute("SELECT * FROM messages WHERE conversation_id = ? ORDER BY id ASC",
+
               (conversation["id"],))
 
     messages = [dict(m) for m in c.fetchall()]
@@ -130,6 +138,7 @@ def chat_page():
 
 
 @app.route("/chat/message", methods=["POST"])
+
 def chat_message():
 
     if not session.get("user_id") or session.get("role") != "customer":
@@ -149,11 +158,13 @@ def chat_message():
     c = conn.cursor()
 
     c.execute("SELECT * FROM conversations WHERE user_id = ? AND status != 'resolved' ORDER BY id DESC LIMIT 1",
+
               (session["user_id"],))
 
     conversation = dict(c.fetchone())
 
     c.execute("INSERT INTO messages (conversation_id, sender, content) VALUES (?, 'customer', ?)",
+
               (conversation["id"], user_message))
 
     conn.commit()
@@ -169,6 +180,7 @@ def chat_message():
     config = {row["key"]: row["value"] for row in c.fetchall()}
 
     c.execute("SELECT * FROM messages WHERE conversation_id = ? ORDER BY id DESC LIMIT 6",
+
               (conversation["id"],))
 
     recent = list(reversed([dict(m) for m in c.fetchall()]))
@@ -176,11 +188,17 @@ def chat_message():
     conn.close()
 
     reply_text, offer = chatbot.reply(
+
         conversation["id"],
+
         user_message,
+
         config.get("system_prompt", ""),
+
         config.get("model", "qwen3.5:4b"),
+
         recent
+
     )
 
     conn = get_conn()
@@ -188,6 +206,7 @@ def chat_message():
     c = conn.cursor()
 
     c.execute("INSERT INTO messages (conversation_id, sender, content) VALUES (?, 'bot', ?)",
+
               (conversation["id"], reply_text))
 
     conn.commit()
@@ -198,6 +217,7 @@ def chat_message():
 
 
 @app.route("/chat/poll")
+
 def chat_poll():
 
     if not session.get("user_id"):
@@ -211,6 +231,7 @@ def chat_poll():
     c = conn.cursor()
 
     c.execute("SELECT * FROM conversations WHERE user_id = ? AND status != 'resolved' ORDER BY id DESC LIMIT 1",
+
               (session["user_id"],))
 
     conversation = c.fetchone()
@@ -222,6 +243,7 @@ def chat_poll():
         return jsonify([])
 
     c.execute("SELECT * FROM messages WHERE conversation_id = ? AND id > ? ORDER BY id ASC",
+
               (conversation["id"], since))
 
     messages = [dict(m) for m in c.fetchall()]
@@ -232,6 +254,7 @@ def chat_poll():
 
 
 @app.route("/chat/escalate", methods=["POST"])
+
 def escalate():
 
     if not session.get("user_id") or session.get("role") != "customer":
@@ -243,6 +266,7 @@ def escalate():
     c = conn.cursor()
 
     c.execute("SELECT * FROM conversations WHERE user_id = ? AND status = 'active' ORDER BY id DESC LIMIT 1",
+
               (session["user_id"],))
 
     conversation = c.fetchone()
@@ -250,12 +274,15 @@ def escalate():
     if conversation:
 
         c.execute("UPDATE conversations SET status = 'escalated' WHERE id = ?",
+
                   (conversation["id"],))
 
         c.execute("INSERT INTO escalations (conversation_id, status) VALUES (?, 'pending')",
+
                   (conversation["id"],))
 
         c.execute("INSERT INTO messages (conversation_id, sender, content) VALUES (?, 'bot', 'I am connecting you to a human agent. Please wait.')",
+
                   (conversation["id"],))
 
         conn.commit()
@@ -266,6 +293,7 @@ def escalate():
 
 
 @app.route("/history")
+
 def history_page():
 
     if not session.get("user_id") or session.get("role") != "customer":
@@ -277,6 +305,7 @@ def history_page():
     c = conn.cursor()
 
     c.execute("SELECT * FROM conversations WHERE user_id = ? ORDER BY id DESC",
+
               (session["user_id"],))
 
     conversations = [dict(r) for r in c.fetchall()]
@@ -287,6 +316,7 @@ def history_page():
 
 
 @app.route("/history/<int:conv_id>")
+
 def history_detail(conv_id):
 
     if not session.get("user_id") or session.get("role") != "customer":
@@ -298,6 +328,7 @@ def history_detail(conv_id):
     c = conn.cursor()
 
     c.execute("SELECT * FROM conversations WHERE id = ? AND user_id = ?",
+
               (conv_id, session["user_id"]))
 
     conv = c.fetchone()
@@ -318,6 +349,7 @@ def history_detail(conv_id):
 
 
 @app.route("/admin")
+
 def admin_home():
 
     if session.get("role") != "admin":
@@ -328,6 +360,7 @@ def admin_home():
 
 
 @app.route("/admin/conversations")
+
 def admin_conversations():
 
     if session.get("role") != "admin":
@@ -353,6 +386,7 @@ def admin_conversations():
 
 
 @app.route("/admin/conversations/<int:conv_id>", methods=["GET", "POST"])
+
 def admin_conversation_detail(conv_id):
 
     if session.get("role") != "admin":
@@ -364,6 +398,7 @@ def admin_conversation_detail(conv_id):
     c = conn.cursor()
 
     c.execute("SELECT conversations.*, users.username FROM conversations JOIN users ON conversations.user_id = users.id WHERE conversations.id = ?",
+
               (conv_id,))
 
     row = c.fetchone()
@@ -385,11 +420,14 @@ def admin_conversation_detail(conv_id):
         candidate = kb_module.summarize_conversation(messages, model)
 
     return render_template("admin_conversation_detail.html",
+
                            conv=dict(row), username=row["username"],
+
                            messages=messages, candidate=candidate)
 
 
 @app.route("/admin/generate-candidate/<int:conv_id>", methods=["POST"])
+
 def admin_generate_candidate(conv_id):
 
     if session.get("role") != "admin":
@@ -418,6 +456,7 @@ def admin_generate_candidate(conv_id):
 
 
 @app.route("/admin/kb")
+
 def admin_kb():
 
     if session.get("role") != "admin":
@@ -438,6 +477,7 @@ def admin_kb():
 
 
 @app.route("/admin/kb/save", methods=["POST"])
+
 def admin_kb_save():
 
     if session.get("role") != "admin":
@@ -472,6 +512,7 @@ def admin_kb_save():
 
 
 @app.route("/admin/kb/discard", methods=["POST"])
+
 def admin_kb_discard():
 
     if session.get("role") != "admin":
@@ -496,6 +537,7 @@ def admin_kb_discard():
 
 
 @app.route("/admin/config", methods=["GET", "POST"])
+
 def admin_config():
 
     if session.get("role") != "admin":
@@ -535,12 +577,16 @@ def admin_config():
         models = ["qwen3.5:4b", "phi4-mini:3.8b"]
 
     return render_template("admin_config.html",
+
                            system_prompt=config.get("system_prompt", ""),
+
                            current_model=config.get("model", "qwen3.5:4b"),
+
                            models=models)
 
 
 @app.route("/agent/inbox")
+
 def agent_inbox():
 
     if session.get("role") != "agent":
@@ -567,6 +613,7 @@ def agent_inbox():
 
 
 @app.route("/agent/inbox/<int:escalation_id>/claim", methods=["POST"])
+
 def agent_claim(escalation_id):
 
     if session.get("role") != "agent":
@@ -578,6 +625,7 @@ def agent_claim(escalation_id):
     c = conn.cursor()
 
     c.execute("UPDATE escalations SET status = 'in_progress', assigned_agent_id = ? WHERE id = ?",
+
               (session["user_id"], escalation_id))
 
     c.execute("SELECT conversation_id FROM escalations WHERE id = ?", (escalation_id,))
@@ -592,6 +640,7 @@ def agent_claim(escalation_id):
 
 
 @app.route("/agent/chat/<int:conv_id>")
+
 def agent_chat(conv_id):
 
     if session.get("role") != "agent":
@@ -603,6 +652,7 @@ def agent_chat(conv_id):
     c = conn.cursor()
 
     c.execute("SELECT conversations.*, users.username FROM conversations JOIN users ON conversations.user_id = users.id WHERE conversations.id = ?",
+
               (conv_id,))
 
     conv = c.fetchone()
@@ -612,6 +662,7 @@ def agent_chat(conv_id):
     messages = [dict(m) for m in c.fetchall()]
 
     c.execute("SELECT status FROM escalations WHERE conversation_id = ? ORDER BY id DESC LIMIT 1",
+
               (conv_id,))
 
     esc = c.fetchone()
@@ -619,13 +670,18 @@ def agent_chat(conv_id):
     conn.close()
 
     return render_template("agent_chat.html",
+
                            conv_id=conv_id,
+
                            username=conv["username"],
+
                            messages=messages,
+
                            escalation_status=esc["status"] if esc else "closed")
 
 
 @app.route("/agent/chat/<int:conv_id>/reply", methods=["POST"])
+
 def agent_reply(conv_id):
 
     if session.get("role") != "agent":
@@ -641,6 +697,7 @@ def agent_reply(conv_id):
         c = conn.cursor()
 
         c.execute("INSERT INTO messages (conversation_id, sender, content) VALUES (?, 'agent', ?)",
+
                   (conv_id, content))
 
         conn.commit()
@@ -651,6 +708,7 @@ def agent_reply(conv_id):
 
 
 @app.route("/agent/chat/<int:conv_id>/close", methods=["POST"])
+
 def agent_close(conv_id):
 
     if session.get("role") != "agent":
@@ -666,6 +724,7 @@ def agent_close(conv_id):
     c.execute("UPDATE conversations SET status = 'resolved' WHERE id = ?", (conv_id,))
 
     c.execute("INSERT INTO messages (conversation_id, sender, content) VALUES (?, 'agent', 'Conversation closed.')",
+
               (conv_id,))
 
     conn.commit()

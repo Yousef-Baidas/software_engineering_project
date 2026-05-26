@@ -92,9 +92,11 @@ def seed_users():
     c = conn.cursor()
 
     c.execute("INSERT OR IGNORE INTO users (username, password_hash, role) VALUES (?, ?, ?)",
+
               ("admin", generate_password_hash("admin"), "admin"))
 
     c.execute("INSERT OR IGNORE INTO users (username, password_hash, role) VALUES (?, ?, ?)",
+
               ("agent", generate_password_hash("agent"), "agent"))
 
     conn.commit()
