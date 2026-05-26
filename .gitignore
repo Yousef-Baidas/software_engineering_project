@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Local data / runtime
+data.db
+qdrant_storage/
+
+# Editor / tooling
+.vscode/
+.idea/

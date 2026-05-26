@@ -14,7 +14,12 @@ Create and activate a virtual environment:
 
 ```
 python -m venv .venv
+
+# Windows
 .venv\Scripts\activate
+
+# Linux / macOS
+source .venv/bin/activate
 ```
 
 Install dependencies:
@@ -39,7 +44,11 @@ ollama serve
 ```
 
 ```
+# Windows
 docker run -p 6333:6333 -v "%cd%/qdrant_storage:/qdrant/storage" qdrant/qdrant
+
+# Linux / macOS
+docker run -p 6333:6333 -v "$(pwd)/qdrant_storage:/qdrant/storage" qdrant/qdrant
 ```
 
 ```
