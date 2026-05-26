@@ -1,3 +1,5 @@
+"""Signup, login, and the login_required route decorator."""
+
 from functools import wraps
 
 from flask import session, redirect, url_for
@@ -63,6 +65,8 @@ def current_user():
 
 
 def login_required(role=None):
+
+    """Decorator factory: redirect to login if signed out, or home if the role does not match."""
 
     def decorator(f):
 

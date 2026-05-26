@@ -1,3 +1,5 @@
+"""Flask routes for the customer, agent, and admin sides of the chatbot."""
+
 from flask import Flask, render_template, request, redirect, url_for, session, flash, jsonify
 
 from db import init_db, seed_users, get_conn

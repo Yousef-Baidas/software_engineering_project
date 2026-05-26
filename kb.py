@@ -1,3 +1,5 @@
+"""Knowledge base: text embedding, Qdrant search, and conversation summaries."""
+
 from datetime import datetime
 
 from qdrant_client import QdrantClient

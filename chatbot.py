@@ -1,3 +1,5 @@
+"""Builds the LLM prompt and turns Ollama replies into chat responses."""
+
 import ollama
 
 import kb
@@ -7,6 +9,8 @@ ESCALATION_TOKEN = "[OFFER_ESCALATION]"
 
 
 def strip_escalation_token(text):
+
+    """Remove a trailing escalation token, returning (clean_text, should_offer_escalation)."""
 
     if text.rstrip().endswith(ESCALATION_TOKEN):
 
@@ -18,6 +22,8 @@ def strip_escalation_token(text):
 
 
 def build_prompt(system_prompt, chunks, recent_messages, user_message):
+
+    """Assemble the Ollama message list: system prompt with escalation rule and KB chunks, recent history, then the new question."""
 
     system_content = system_prompt + (
 
