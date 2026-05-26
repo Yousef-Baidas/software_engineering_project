@@ -96,11 +96,9 @@ def logout():
 
 @app.route("/chat")
 
+@auth_module.login_required(role="customer")
+
 def chat_page():
-
-    if not session.get("user_id") or session.get("role") != "customer":
-
-        return redirect(url_for("login_page"))
 
     conn = get_conn()
 
@@ -137,6 +135,7 @@ def chat_page():
     return render_template("chat.html", conversation=conversation, messages=messages)
 
 
+# answered by the chat JavaScript, so this checks the session inline and returns 401 instead of redirecting
 @app.route("/chat/message", methods=["POST"])
 
 def chat_message():
@@ -218,6 +217,7 @@ def chat_message():
     return jsonify({"reply": reply_text, "offer_escalation": offer, "status": "active"})
 
 
+# also called from JavaScript, so it returns JSON and checks the session inline
 @app.route("/chat/poll")
 
 def chat_poll():
@@ -257,11 +257,9 @@ def chat_poll():
 
 @app.route("/chat/escalate", methods=["POST"])
 
+@auth_module.login_required(role="customer")
+
 def escalate():
-
-    if not session.get("user_id") or session.get("role") != "customer":
-
-        return redirect(url_for("login_page"))
 
     conn = get_conn()
 
@@ -296,11 +294,9 @@ def escalate():
 
 @app.route("/history")
 
+@auth_module.login_required(role="customer")
+
 def history_page():
-
-    if not session.get("user_id") or session.get("role") != "customer":
-
-        return redirect(url_for("login_page"))
 
     conn = get_conn()
 
@@ -319,11 +315,9 @@ def history_page():
 
 @app.route("/history/<int:conv_id>")
 
+@auth_module.login_required(role="customer")
+
 def history_detail(conv_id):
-
-    if not session.get("user_id") or session.get("role") != "customer":
-
-        return redirect(url_for("login_page"))
 
     conn = get_conn()
 
@@ -352,22 +346,18 @@ def history_detail(conv_id):
 
 @app.route("/admin")
 
+@auth_module.login_required(role="admin")
+
 def admin_home():
-
-    if session.get("role") != "admin":
-
-        return redirect(url_for("login_page"))
 
     return render_template("admin_home.html")
 
 
 @app.route("/admin/conversations")
 
+@auth_module.login_required(role="admin")
+
 def admin_conversations():
-
-    if session.get("role") != "admin":
-
-        return redirect(url_for("login_page"))
 
     conn = get_conn()
 
@@ -389,11 +379,9 @@ def admin_conversations():
 
 @app.route("/admin/conversations/<int:conv_id>")
 
+@auth_module.login_required(role="admin")
+
 def admin_conversation_detail(conv_id):
-
-    if session.get("role") != "admin":
-
-        return redirect(url_for("login_page"))
 
     conn = get_conn()
 
@@ -420,11 +408,9 @@ def admin_conversation_detail(conv_id):
 
 @app.route("/admin/generate-candidate/<int:conv_id>", methods=["POST"])
 
+@auth_module.login_required(role="admin")
+
 def admin_generate_candidate(conv_id):
-
-    if session.get("role") != "admin":
-
-        return redirect(url_for("login_page"))
 
     conn = get_conn()
 
@@ -449,11 +435,9 @@ def admin_generate_candidate(conv_id):
 
 @app.route("/admin/kb")
 
+@auth_module.login_required(role="admin")
+
 def admin_kb():
-
-    if session.get("role") != "admin":
-
-        return redirect(url_for("login_page"))
 
     conn = get_conn()
 
@@ -470,11 +454,9 @@ def admin_kb():
 
 @app.route("/admin/kb/save", methods=["POST"])
 
+@auth_module.login_required(role="admin")
+
 def admin_kb_save():
-
-    if session.get("role") != "admin":
-
-        return redirect(url_for("login_page"))
 
     text = request.form.get("text", "").strip()
 
@@ -503,11 +485,9 @@ def admin_kb_save():
 
 @app.route("/admin/kb/discard", methods=["POST"])
 
+@auth_module.login_required(role="admin")
+
 def admin_kb_discard():
-
-    if session.get("role") != "admin":
-
-        return redirect(url_for("login_page"))
 
     candidate_id = request.form.get("candidate_id")
 
@@ -528,11 +508,9 @@ def admin_kb_discard():
 
 @app.route("/admin/config", methods=["GET", "POST"])
 
+@auth_module.login_required(role="admin")
+
 def admin_config():
-
-    if session.get("role") != "admin":
-
-        return redirect(url_for("login_page"))
 
     conn = get_conn()
 
@@ -577,11 +555,9 @@ def admin_config():
 
 @app.route("/agent/inbox")
 
+@auth_module.login_required(role="agent")
+
 def agent_inbox():
-
-    if session.get("role") != "agent":
-
-        return redirect(url_for("login_page"))
 
     conn = get_conn()
 
@@ -604,11 +580,9 @@ def agent_inbox():
 
 @app.route("/agent/inbox/<int:escalation_id>/claim", methods=["POST"])
 
+@auth_module.login_required(role="agent")
+
 def agent_claim(escalation_id):
-
-    if session.get("role") != "agent":
-
-        return redirect(url_for("login_page"))
 
     conn = get_conn()
 
@@ -631,11 +605,9 @@ def agent_claim(escalation_id):
 
 @app.route("/agent/chat/<int:conv_id>")
 
+@auth_module.login_required(role="agent")
+
 def agent_chat(conv_id):
-
-    if session.get("role") != "agent":
-
-        return redirect(url_for("login_page"))
 
     conn = get_conn()
 
@@ -672,11 +644,9 @@ def agent_chat(conv_id):
 
 @app.route("/agent/chat/<int:conv_id>/reply", methods=["POST"])
 
+@auth_module.login_required(role="agent")
+
 def agent_reply(conv_id):
-
-    if session.get("role") != "agent":
-
-        return redirect(url_for("login_page"))
 
     content = request.form.get("content", "").strip()
 
@@ -699,11 +669,9 @@ def agent_reply(conv_id):
 
 @app.route("/agent/chat/<int:conv_id>/close", methods=["POST"])
 
+@auth_module.login_required(role="agent")
+
 def agent_close(conv_id):
-
-    if session.get("role") != "agent":
-
-        return redirect(url_for("login_page"))
 
     conn = get_conn()
 
