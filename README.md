@@ -65,8 +65,45 @@ Customer accounts are created via the sign up page.
 
 ## Tests
 
+### Automated unit tests
+
+Activate the virtual environment first. The knowledge base test also needs Qdrant
+running (see Running above); the others run on their own.
+
+Run everything:
+
 ```
 python -m unittest discover tests
 ```
 
-Note: the KB test requires Qdrant to be running.
+Run one test class at a time:
+
+```
+python -m unittest tests.test_units.TestAuthLogin        # login: correct, wrong password, unknown user
+python -m unittest tests.test_units.TestBuildPrompt      # prompt has the escalation rule, KB context, right roles
+python -m unittest tests.test_units.TestEscalationToken  # stripping the [OFFER_ESCALATION] token
+python -m unittest tests.test_units.TestKnowledgeBase    # embed + Qdrant search (needs Qdrant)
+```
+
+Run a single test:
+
+```
+python -m unittest tests.test_units.TestAuthLogin.test_login_wrong_password
+```
+
+### Manual testing
+
+The chatbot replies, escalation UI, and admin pipeline need a running app plus
+Ollama and Qdrant, so check these by hand. Use a normal window for the customer
+and an incognito window for the agent/admin so both stay logged in at once.
+
+- Auth: sign up a customer, log in, confirm a wrong password is rejected.
+- Access control: while logged in as a customer, visit /admin and /agent/inbox
+  and confirm you are redirected away.
+- Chat: send a message and get a reply. Add a knowledge base entry as admin, then
+  ask about it as a customer to confirm the answer uses it.
+- Escalation: click "Talk to a human", then as the agent claim the chat, reply,
+  and close it. Confirm the customer sees the reply and the closing message in
+  their chat history.
+- Admin: open a conversation, generate a knowledge base candidate from it, approve
+  it under Knowledge Base, and change the model or system prompt under Config.
