@@ -80,7 +80,7 @@ def init_db():
 
     c.execute("INSERT OR IGNORE INTO config (key, value) VALUES ('system_prompt', 'You are a helpful customer service assistant. Answer questions clearly and honestly.')")
 
-    c.execute("INSERT OR IGNORE INTO config (key, value) VALUES ('model', 'qwen3:4b')")
+    c.execute("INSERT OR IGNORE INTO config (key, value) VALUES ('model', 'llama3.2:3b')")
 
     conn.commit()
 

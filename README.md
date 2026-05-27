@@ -31,7 +31,7 @@ pip install -r requirements.txt
 Pull the language models:
 
 ```
-ollama pull qwen3:4b
+ollama pull llama3.2:3b
 ```
 
 ## Running
