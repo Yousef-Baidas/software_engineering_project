@@ -71,9 +71,9 @@ def search(query, k=4):
 
     vector = embedder.encode(query).tolist()
 
-    results = client.search(collection_name=COLLECTION, query_vector=vector, limit=k)
+    results = client.query_points(collection_name=COLLECTION, query=vector, limit=k)
 
-    return [r.payload["text"] for r in results]
+    return [point.payload["text"] for point in results.points]
 
 
 def summarize_conversation(messages, model):
