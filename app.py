@@ -87,7 +87,7 @@ def login_page():
     return render_template("login.html")
 
 
-@app.route("/logout", methods=["POST"])
+@app.route("/logout")
 
 def logout():
 
