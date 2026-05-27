@@ -78,7 +78,7 @@ def init_db():
         )
     """)
 
-    c.execute("INSERT OR IGNORE INTO config (key, value) VALUES ('system_prompt', 'You are a helpful customer service assistant. Answer questions clearly and honestly.')")
+    c.execute("INSERT OR IGNORE INTO config (key, value) VALUES ('system_prompt', 'You are a customer service assistant for BrightCart, an online store. Answer customer questions clearly and politely, and always speak on behalf of the store using \"we\" and \"our\".')")
 
     c.execute("INSERT OR IGNORE INTO config (key, value) VALUES ('model', 'llama3.2:3b')")
 
