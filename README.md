@@ -63,6 +63,18 @@ The first run creates the database and seeds two accounts:
 
 Customer accounts are created via the sign up page.
 
+## Sample data
+
+To give the chatbot something to answer from, load the sample knowledge base
+(with Qdrant running):
+
+```
+python seed_kb.py
+```
+
+This fills the knowledge base with the policies of a fake online store so the bot
+can answer questions about returns, shipping, payment, and so on.
+
 ## Tests
 
 ### Automated unit tests
